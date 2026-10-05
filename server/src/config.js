@@ -1,0 +1,23 @@
+require("dotenv").config();
+
+module.exports = {
+  port: Number(process.env.PORT || 4000),
+  env: process.env.NODE_ENV || "development",
+  jwtSecret: process.env.JWT_SECRET || "contoso-dev-secret",
+  jwtExpiresIn: "30d",
+  db: {
+    server: process.env.DB_SERVER || "localhost",
+    database: process.env.DB_NAME || "LeavePortal",
+    user: process.env.DB_USER || "leave_app",
+    password: process.env.DB_PASSWORD,
+    options: {
+      encrypt: true,
+      trustServerCertificate: process.env.NODE_ENV !== "production",
+    },
+  },
+  mail: {
+    host: process.env.SMTP_HOST || "smtp.contoso.example",
+    port: Number(process.env.SMTP_PORT || 587),
+    from: process.env.MAIL_FROM || "leave@contoso.example",
+  },
+};

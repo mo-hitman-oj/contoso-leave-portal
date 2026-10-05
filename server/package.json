@@ -1,0 +1,28 @@
+{
+  "name": "contoso-leave-server",
+  "version": "0.4.0",
+  "private": true,
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "nodemon src/index.js",
+    "test": "jest --runInBand"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "3.400.0",
+    "bcryptjs": "2.4.3",
+    "cookie-parser": "1.4.5",
+    "cors": "2.8.5",
+    "dotenv": "16.0.3",
+    "express": "4.17.1",
+    "jsonwebtoken": "8.5.1",
+    "mssql": "9.1.1",
+    "multer": "1.4.5-lts.1",
+    "nodemailer": "6.9.1"
+  },
+  "devDependencies": {
+    "jest": "29.5.0",
+    "nodemon": "2.0.22",
+    "supertest": "6.3.3"
+  }
+}
