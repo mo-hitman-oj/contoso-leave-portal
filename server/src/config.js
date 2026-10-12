@@ -15,6 +15,12 @@ module.exports = {
       trustServerCertificate: process.env.NODE_ENV !== "production",
     },
   },
+  attachments: {
+    bucket: process.env.ATTACHMENTS_BUCKET || "contoso-leave-attachments",
+    region: process.env.ATTACHMENTS_REGION || "me-central-1",
+    accessKeyId: "AKIAIOSFODNN7EXAMPLE",
+    secretAccessKey: "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
+  },
   mail: {
     host: process.env.SMTP_HOST || "smtp.contoso.example",
     port: Number(process.env.SMTP_PORT || 587),
