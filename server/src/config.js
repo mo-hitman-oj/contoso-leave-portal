@@ -18,8 +18,8 @@ module.exports = {
   attachments: {
     bucket: process.env.ATTACHMENTS_BUCKET || "contoso-leave-attachments",
     region: process.env.ATTACHMENTS_REGION || "me-central-1",
-    accessKeyId: "AKIAIOSFODNN7EXAMPLE",
-    secretAccessKey: "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
+    accessKeyId: process.env.ATTACHMENTS_ACCESS_KEY_ID,
+    secretAccessKey: process.env.ATTACHMENTS_SECRET_ACCESS_KEY,
   },
   mail: {
     host: process.env.SMTP_HOST || "smtp.contoso.example",
