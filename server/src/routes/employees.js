@@ -11,12 +11,14 @@ router.get("/search", requireAuth, requireRole("hr", "admin"), async (req, res, 
     const dept = req.query.department;
     let sqlText =
       "SELECT id, full_name, email, department, emirates_id, annual_balance FROM employees " +
-      "WHERE (full_name LIKE '%" + q + "%' OR emirates_id LIKE '%" + q + "%')";
+      "WHERE (full_name LIKE @q OR emirates_id LIKE @q)";
+    const params = { q: `%${q}%` };
     if (dept) {
-      sqlText += " AND department = '" + dept + "'";
+      sqlText += " AND department = @dept";
+      params.dept = dept;
     }
     sqlText += " ORDER BY full_name";
-    const rows = await query(sqlText);
+    const rows = await query(sqlText, params);
     res.json(rows);
   } catch (err) {
     next(err);

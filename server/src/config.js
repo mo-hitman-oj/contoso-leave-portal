@@ -1,10 +1,16 @@
 require("dotenv").config();
 
+function requireEnv(name) {
+  const value = process.env[name];
+  if (!value) throw new Error(`${name} must be set`);
+  return value;
+}
+
 module.exports = {
   port: Number(process.env.PORT || 4000),
   env: process.env.NODE_ENV || "development",
-  jwtSecret: process.env.JWT_SECRET || "contoso-dev-secret",
-  jwtExpiresIn: "30d",
+  jwtSecret: requireEnv("JWT_SECRET"),
+  jwtExpiresIn: "8h",
   db: {
     server: process.env.DB_SERVER || "localhost",
     database: process.env.DB_NAME || "LeavePortal",

@@ -37,4 +37,10 @@ describe("leave routes", () => {
       .send({ type: "holiday", days: 1 });
     expect(res.status).toBe(400);
   });
+
+  it("hides another employee's request", async () => {
+    query.mockResolvedValueOnce([{ id: 9, employee_id: 12, manager_id: 30 }]);
+    const res = await request(app).get("/api/leave/9").set("Authorization", `Bearer ${token}`);
+    expect(res.status).toBe(404);
+  });
 });

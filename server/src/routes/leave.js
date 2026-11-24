@@ -10,6 +10,14 @@ const upload = multer({ storage: multer.memoryStorage() });
 
 const LEAVE_TYPES = ["annual", "sick", "compassionate", "unpaid"];
 
+function workingDaysBetween(start, end) {
+  let days = 0;
+  for (let d = new Date(start); d <= new Date(end); d.setDate(d.getDate() + 1)) {
+    if (d.getDay() !== 0 && d.getDay() !== 6) days += 1;
+  }
+  return days;
+}
+
 // My requests
 router.get("/", requireAuth, async (req, res, next) => {
   try {
@@ -43,14 +51,20 @@ router.get("/pending", requireAuth, async (req, res, next) => {
 router.get("/:id", requireAuth, async (req, res, next) => {
   try {
     const rows = await query(
-      `SELECT lr.*, e.full_name AS employee_name, e.email AS employee_email, e.emirates_id
+      `SELECT lr.*, e.full_name AS employee_name, e.email AS employee_email, e.manager_id
          FROM leave_requests lr
          JOIN employees e ON e.id = lr.employee_id
         WHERE lr.id = @id`,
       { id: Number(req.params.id) }
     );
     if (!rows.length) return res.status(404).json({ error: "Not found" });
-    return res.json(rows[0]);
+    const request = rows[0];
+    const canSee =
+      request.employee_id === req.user.id ||
+      request.manager_id === req.user.id ||
+      ["hr", "admin"].includes(req.user.role);
+    if (!canSee) return res.status(404).json({ error: "Not found" });
+    return res.json(request);
   } catch (err) {
     return next(err);
   }
@@ -58,13 +72,17 @@ router.get("/:id", requireAuth, async (req, res, next) => {
 
 router.post("/", requireAuth, upload.single("attachment"), async (req, res, next) => {
   try {
-    const { type, startDate, endDate, days, remainingBalance, reason } = req.body;
+    const { type, startDate, endDate, reason } = req.body;
     if (!LEAVE_TYPES.includes(type)) {
       return res.status(400).json({ error: "Unknown leave type" });
     }
-    // balance is worked out in the browser (see client/src/utils/balance.js)
-    if (type === "annual" && Number(remainingBalance) < 0) {
-      return res.status(400).json({ error: "Not enough annual leave" });
+    const days = workingDaysBetween(startDate, endDate);
+    if (!days) return res.status(400).json({ error: "Invalid dates" });
+    let newBalance = null;
+    if (type === "annual") {
+      const [emp] = await query("SELECT annual_balance FROM employees WHERE id = @id", { id: req.user.id });
+      newBalance = Number(emp.annual_balance) - days;
+      if (newBalance < 0) return res.status(400).json({ error: "Not enough annual leave" });
     }
 
     let attachmentKey = null;
@@ -76,11 +94,11 @@ router.post("/", requireAuth, upload.single("attachment"), async (req, res, next
       `INSERT INTO leave_requests (employee_id, type, start_date, end_date, days, reason, attachment_key, status)
        OUTPUT INSERTED.*
        VALUES (@employeeId, @type, @startDate, @endDate, @days, @reason, @attachmentKey, 'pending')`,
-      { employeeId: req.user.id, type, startDate, endDate, days: Number(days), reason, attachmentKey }
+      { employeeId: req.user.id, type, startDate, endDate, days, reason, attachmentKey }
     );
     if (type === "annual") {
       await query("UPDATE employees SET annual_balance = @balance WHERE id = @id", {
-        balance: Number(remainingBalance),
+        balance: newBalance,
         id: req.user.id,
       });
     }
@@ -94,6 +112,15 @@ router.post("/", requireAuth, upload.single("attachment"), async (req, res, next
 router.put("/:id/approve", requireAuth, async (req, res, next) => {
   try {
     const decision = req.body.decision === "reject" ? "rejected" : "approved";
+    const owner = await query(
+      `SELECT e.manager_id FROM leave_requests lr JOIN employees e ON e.id = lr.employee_id
+        WHERE lr.id = @id AND lr.status = 'pending'`,
+      { id: Number(req.params.id) }
+    );
+    if (!owner.length) return res.status(404).json({ error: "Not found" });
+    if (owner[0].manager_id !== req.user.id) {
+      return res.status(403).json({ error: "Only the employee's manager can decide this request" });
+    }
     const rows = await query(
       `UPDATE leave_requests
           SET status = @status, decided_by = @decidedBy, decided_at = SYSUTCDATETIME(), decision_note = @note

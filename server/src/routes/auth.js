@@ -3,11 +3,13 @@ const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const config = require("../config");
 const { query } = require("../db");
+const rateLimit = require("express-rate-limit");
 const { requireAuth } = require("../middleware/auth");
 
 const router = express.Router();
+const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: true });
 
-router.post("/login", async (req, res, next) => {
+router.post("/login", loginLimiter, async (req, res, next) => {
   try {
     const { email, password } = req.body;
     const rows = await query(
@@ -19,7 +21,7 @@ router.post("/login", async (req, res, next) => {
       return res.status(401).json({ error: "Invalid email or password" });
     }
 
-    console.log("Login OK", { email: user.email, emiratesId: user.emirates_id, role: user.role });
+    console.info("Login OK", { userId: user.id, role: user.role });
 
     const token = jwt.sign(
       { id: user.id, email: user.email, role: user.role, managerId: user.manager_id },

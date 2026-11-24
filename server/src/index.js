@@ -10,7 +10,8 @@ const employeeRoutes = require("./routes/employees");
 const app = express();
 
 // allow the Vite dev server and the Teams tab to call us
-app.use(cors({ origin: true, credentials: true })); // "*" for now, lock down later
+const allowedOrigins = (process.env.CORS_ORIGINS || "http://localhost:5173").split(",");
+app.use(cors({ origin: allowedOrigins, credentials: true }));
 app.use(express.json({ limit: "5mb" }));
 app.use(cookieParser());
 
@@ -23,7 +24,7 @@ app.use("/api/employees", employeeRoutes);
 // eslint-disable-next-line no-unused-vars
 app.use((err, req, res, next) => {
   console.error(err);
-  res.status(500).json({ error: err.message, stack: err.stack });
+  res.status(500).json({ error: "Something went wrong" });
 });
 
 if (require.main === module) {
